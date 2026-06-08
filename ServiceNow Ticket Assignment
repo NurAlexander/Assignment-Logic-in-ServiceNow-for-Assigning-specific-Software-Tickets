@@ -1,0 +1,38 @@
+// Make subject lowercase for safe comparison
+var subjectLower = (email.subject || "").toLowerCase();
+
+// Only run for Approved [Software Name] requests
+if (subjectLower.indexOf("approved [software name] request") > -1) {
+
+    // Assign ticket to Help Desk
+    current.assignment_group = helpDeskGroup;
+
+    // Resolve user from the To: line
+    var toUserEmail = getFirstHumanRecipientEmail(originalTo);
+    var toUserId = resolveUserIdByEmail(toUserEmail);
+
+    if (toUserId) {
+        // Set Caller
+        current.caller_id = toUserId;
+
+        // Set Requested For (standard or custom)
+        if (current.isValidField('requested_for')) {
+            current.setValue('requested_for', toUserId);
+        } else if (current.isValidField('u_requested_for')) {
+            current.setValue('u_requested_for', toUserId);
+        }
+
+        gs.log('[Inbound Email] Caller, Requested For, and Assignment Group set for: ' + toUserEmail);
+    } else {
+        gs.warn('[Inbound Email] Could not resolve user from email: ' + toUserEmail);
+    }
+}
+
+// Capture email content
+current.comments =
+    "Received from: " + (email.origemail || email.from) +
+    "\n\n" +
+    (email.body_text || "");
+
+current.short_description = email.subject || "";
+current.description = email.body_text || "";
